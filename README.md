@@ -77,7 +77,7 @@
 
 ```sh
 ./gradlew build verifyExampleRuntime prepareFishServerRuntime prepareFishClientRuntime
-./gradlew ideaSyncTask prepareFishAssets prepareFishResourcePack genSources
+./gradlew ideaSyncTask downloadAssets prepareFishResourcePack genSources
 ```
 
 已有旧版音频时，第二条命令可加 `-PlegacyAssetsDir=/path/to/assets/virtual/legacy`，该目录应包含 `sound/random/click.ogg`。后续离线启动时使用相同参数。
