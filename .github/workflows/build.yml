@@ -1,75 +1,63 @@
-name: CI Build (push / PR -> build + upload artifact)
+name: Build example mod
 
 on:
   push:
-    branches: [ master ]
+    branches: [main]
   pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 30
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
+          path: fish-example-mod
           persist-credentials: false
-          fetch-depth: 0
-          fetch-tags: true
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      # Build the same toolchain as the local sibling checkouts until Maven publication.
+      - uses: actions/checkout@v4
         with:
-          distribution: 'temurin'
-          java-version: '17'
-          cache: 'gradle'
-
-      - name: Make gradlew executable
-        run: chmod +x ./gradlew
-
-      - name: Ensure jar in fml-loom cache
-        run: |
-          set -euo pipefail
-          MITE_VER="1.6.4-MITE"
-          GRADLE_USER_HOME="${GRADLE_USER_HOME:-$HOME/.gradle}"
-          CACHE_DIR="$GRADLE_USER_HOME/caches/fml-loom/$MITE_VER"
-          TARGET_JAR="$CACHE_DIR/$MITE_VER.jar"
-
-          mkdir -p "$CACHE_DIR"
-
-          if [ -f "$TARGET_JAR" ]; then
-            echo "Found $TARGET_JAR, skipping download."
-            exit 0
-          fi
-
-          DOWNLOAD_URL="https://maven.limingzxc.top/repository/maven-releases/com/mojang/minecraft/$MITE_VER/minecraft-$MITE_VER.jar"
-
-          echo "Downloading $DOWNLOAD_URL ..."
-          # download to temp file then move into place
-          curl -fSL "$DOWNLOAD_URL" -o "$TARGET_JAR.tmp"
-          mv "$TARGET_JAR.tmp" "$TARGET_JAR"
-          echo "Saved $TARGET_JAR"
-
-      - name: Build with Gradle
-        run: ./gradlew clean build --no-daemon
-
-      - name: Find built JAR
-        id: find
-        run: |
-          set -e
-          ARTIFACTS=$(ls build/libs/*.jar 2>/dev/null || true)
-          if [ -z "$ARTIFACTS" ]; then
-            echo "No jar found in build/libs/"
-            exit 1
-          fi
-          # output all matching paths (newline-separated)
-          echo "$ARTIFACTS" | tr ' ' '\n' > artifact_paths.txt
-          echo "artifact_list<<EOF" >> $GITHUB_OUTPUT
-          cat artifact_paths.txt >> $GITHUB_OUTPUT
-          echo "EOF" >> $GITHUB_OUTPUT
-
-      - name: Upload Build Artifacts
-        uses: actions/upload-artifact@v4
+          repository: FishMITE/fish-loom
+          ref: 30f0375e3c07001c40f2d2abc1b264ababfef741
+          path: fish-loom
+          persist-credentials: false
+      - uses: actions/checkout@v4
         with:
-          name: build-artifacts-${{ github.sha }}
-          path: build/libs/*.jar
+          repository: FishMITE/FishLoader
+          ref: 229fb4f54c3b30bb9b1aefda0e3fec63bd2b70dd
+          path: FishModLoader
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: FishMITE/mite-mappings
+          ref: 842c9bdd62056d64c71a1fa20699d74c46793ca4
+          path: mite-mappings
+          persist-credentials: false
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            25
+
+      - name: Prepare FishLoader and R196 inputs
+        working-directory: FishModLoader
+        run: sh gradlew -Dmaven.repo.local="$PWD/build/test-maven" publishToMavenLocal
+      - name: Prepare intermediary and Yarn
+        working-directory: mite-mappings
+        run: JAVA_HOME="$JAVA_HOME_21_X64" ./gradlew build publishAllPublicationsToTestRepository
+      - name: Build example and verify both runtime classpaths
+        working-directory: fish-example-mod
+        run: ./gradlew build verifyExampleRuntime
+      - uses: actions/upload-artifact@v4
+        with:
+          name: example-jars
+          path: fish-example-mod/build/libs/*.jar
+          if-no-files-found: error

@@ -28,9 +28,10 @@ bin/
 
 *.DS_Store
 
-# fabric
+# MITE
 
 run/
+run-server/
 
 # java
 
