@@ -30,6 +30,7 @@ bin/
 
 # MITE
 
+/fish-maven/
 run/
 run-server/
 

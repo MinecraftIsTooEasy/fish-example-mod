@@ -16,7 +16,7 @@
   "mixins": ["examplemod.mixins.json"],
   "accessWidener": "examplemod.accesswidener",
   "depends": {
-    "fishloader": ">=4.0.0",
+    "fishloader": ">=4.0.1",
     "minecraft": "1.6.4-mite",
     "mite": "196",
     "java": ">=25"

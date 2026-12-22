@@ -1,28 +1,54 @@
 # Fish Example Mod
 
-面向 **MITE-196 / FishLoader 4.0.0** 的 Java 25 示例。使用 Fish Loom、Gradle 9.9.0 和 Yarn `MITE-196+build.1`。客户端使用 LWJGL 3 和 SDL3，独立服务端无须图形库。
+面向 **MITE-196 / FishLoader 4.0.1** 的 Java 25 示例。使用 Fish Loom 1.0.0、Gradle 9.9.0 和 Yarn `MITE-196+build.1`。客户端使用 LWJGL 3 和 SDL3，独立服务端无须图形库。
 
 ## 准备开发环境
 
-当前模板使用源码版工具链。最初发布到 Maven 的 FishLoader 4.0.0 缺少 named 启动支持和 LWJGL 3 兼容包。请使用 [CI 固定的三个源码版本](.github/workflows/build.yml)，按下面的目录名放在同一父目录下。
-
-```text
-workspace/
-├── fish-example-mod/
-├── fish-loom/
-├── FishModLoader/     # FishMITE/FishLoader 的本地目录名
-└── mite-mappings/
-```
-
-安装 JDK 25 和 JDK 21。以下命令从 `fish-example-mod` 执行，默认使用 JDK 25，将 `JAVA21_HOME` 设为本机 JDK 21 的目录。先构建 Loader，映射生成器会读取它生成的两份游戏 JAR。
+安装 JDK 25，确认 `./gradlew --version` 使用该 JDK。在项目根目录执行以下命令。Windows 使用 `gradlew.bat`。
 
 ```sh
-(cd ../FishModLoader && sh gradlew -Dmaven.repo.local="$PWD/build/test-maven" publishToMavenLocal)
-(cd ../mite-mappings && JAVA_HOME="$JAVA21_HOME" ./gradlew build publishAllPublicationsToTestRepository)
 ./gradlew build verifyExampleRuntime
 ```
 
-Fish Loom 通过 Gradle 组合构建加载。若已准备好本地产物，可在用户级 `gradle.properties` 中用 `fishLoomDir` 指定插件源码目录，用 `fishLoaderRepo` 和 `fishMappingsRepo` 指定两个 Maven 仓库根目录。更新上游源码后重新执行对应的准备命令。无需手动下载游戏 JAR、安装资源包或配置原生库。
+模板默认从 ModdedMITE 公共 Maven 获取工具链。首次构建需要联网。**工具链发布前，请先按下面的说明指定本地仓库。** 如果使用随附 `fish-maven/` 的预览包，仓库路径已经配置好，可以直接运行上面的命令。
+
+构建成功后，正式 Mod 位于 `build/libs/examplemod-1.0.0.jar`。`verifyExampleRuntime` 会将实际运行库与 Loader 的 `runtime.json` 核对。原始模板的服务端应有 12 个运行库，客户端应有 21 个。
+
+[gradle.properties](gradle.properties) 统一指定插件、游戏、Yarn 和 Loader 版本。[settings.gradle](settings.gradle) 只解析插件及其依赖。Fish Loom 按游戏版本获取 intermediary 和安装包，自动选择同版本的 Loader 兼容包及当前平台的 LWJGL 3 原生库。
+
+### 使用本地工具链
+
+已有 Maven 产物时，可以用 `-P` 指定仓库根目录或 HTTPS 地址。以下命令使用三个项目各自的暂存结果，Gradle 无需编译上游源码。
+
+```sh
+./gradlew build verifyExampleRuntime \
+  -PfishLoomRepo=../fish-loom/build/fish-publication \
+  -PfishLoaderRepo=../FishModLoader/build/test-maven \
+  -PfishMappingsRepo=../mite-mappings/build/distributions
+```
+
+要在 IDE 中复用设置，可将这三项写入本机 Gradle 用户目录的 `gradle.properties`，去掉 `-P` 并使用绝对路径。每个仓库只解析对应的组件。切换到公共 Maven 时删除这些覆盖项。
+
+| 属性 | 仓库需要提供的产物 |
+| --- | --- |
+| `fishLoomRepo` | `fish-loom` 插件标记和 `org.moddedmite:fish-loom` 实现 |
+| `fishLoaderRepo` | `FishLoader` 主包、POM 和同版本的 `lwjgl3` 兼容包 |
+| `fishMappingsRepo` | 对应 MITE 版本的 `intermediary` 和 `yarn` 两个 v2 产物及 POM |
+
+<details>
+<summary>维护工具链时如何准备本地产物</summary>
+
+以下命令假定三个源码项目与示例放在同一个父目录，默认使用 JDK 25，`JAVA21_HOME` 指向映射生成器使用的 JDK 21。
+
+```sh
+(cd ../fish-loom && ./gradlew stageFishPublication)
+(cd ../FishModLoader && sh gradlew -Dmaven.repo.local="$PWD/build/test-maven" publishToMavenLocal)
+(cd ../mite-mappings && JAVA_HOME="$JAVA21_HOME" ./gradlew build stageMappingsPublication)
+```
+
+调试 Loom 源码时，把上面的 `-PfishLoomRepo=...` 换成 `-PfishLoomDir=../fish-loom`，保留 Loader 与映射仓库参数。两个 Loom 参数互斥。
+
+</details>
 
 ## 运行与调试
 
@@ -35,16 +61,29 @@ Fish Loom 通过 Gradle 组合构建加载。若已准备好本地产物，可�
 | `./gradlew build` | 生成正式 Mod 和源码 JAR |
 | `./gradlew verifyExampleRuntime` | 将原始模板的双端运行库文件名与 Loader 清单逐项核对 |
 
-Windows 可用 `gradlew.bat`。在 IntelliJ IDEA 中将 Gradle JVM 设为 JDK 25，导入工程后使用 **MITE Client** 和 **MITE Server**。可用 `./gradlew ideaSyncTask` 重新生成配置。仅在本机调试服务端时，可预先在 `run-server/server.properties` 写入 `server-ip=127.0.0.1`。
+在 IntelliJ IDEA 中将 Gradle JVM 设为 JDK 25，导入工程后使用 **MITE Client** 和 **MITE Server**。可用 `./gradlew ideaSyncTask` 重新生成配置。仅在本机调试服务端时，可预先在 `run-server/server.properties` 写入 `server-ip=127.0.0.1`。
 
-已有旧版音频时可传入 `-PlegacyAssetsDir=/path/to/assets/virtual/legacy`，该目录应包含 `sound/random/click.ogg`。离线开发前先联网运行 `./gradlew prepareFishServerRuntime prepareFishClientRuntime prepareFishAssets prepareFishResourcePack`，后续运行可加 `--offline`。
+### 准备离线开发
+
+首次构建会下载 Gradle、游戏和运行库。还需要单独准备客户端资源、IDEA 配置和反编译器。保持联网，执行以下命令。
+
+```sh
+./gradlew build verifyExampleRuntime prepareFishServerRuntime prepareFishClientRuntime
+./gradlew ideaSyncTask prepareFishAssets prepareFishResourcePack genSources
+```
+
+已有旧版音频时，第二条命令可加 `-PlegacyAssetsDir=/path/to/assets/virtual/legacy`，该目录应包含 `sound/random/click.ogg`。后续离线启动时使用相同参数。
+
+准备完成后可用 `./gradlew --offline runClient` 或 `./gradlew --offline runServer` 验证。Gradle 的离线模式只控制构建依赖解析，游戏仍可能尝试连接在线服务。
+
+[CI](.github/workflows/build.yml) 会清理构建输出，禁用构建缓存并离线重建，核对正式包、源码包和 `build/reports/fish-loom/` 下两份运行库清单的 SHA-256。
 
 ## 看懂示例
 
 - [fish.mod.json](src/main/resources/fish.mod.json) 声明三个入口。公共入口先运行，客户端和独立服务端分别执行自己的入口。Gradle 用 `MITE-196` 选择游戏，Loader 依赖检查使用 `minecraft` 的 `1.6.4-mite` 和 `mite` 的 `196`。
 - [客户端 Mixin](src/main/java/com/example/mixin/client/MinecraftClientMixin.java) 在游戏初始化完成后调用 [客户端示例](src/main/java/com/example/ExampleModClient.java)。它通过 [Access Widener](src/main/resources/examplemod.accesswidener) 读取默认资源包数量，按游戏语言输出中文或英文日志。
 - [公共 Mixin](src/main/java/com/example/mixin/MinecraftServerMixin.java) 在单人世界和独立服务端完成世界准备后输出 `World is ready!`。
-- 用 Yarn 名称编写代码和访问规则。Loom 自动读取 `fish.mod.json`，静态转换 Mixin 和 AW。正式 JAR 使用 `intermediary` 命名空间，对应 FishLoader 的 MCP 名称。此模板的 AW 头需要支持 `intermediary` 的新版 Loader。
+- 用 Yarn 名称编写代码和访问规则。Loom 自动读取 `fish.mod.json`，静态转换 Mixin 和 AW。正式 JAR 使用 `intermediary` 命名空间，对应 FishLoader 的 MCP 名称。Fish Loom 从 4.0.1 的运行时描述读取 AW 能力，自动写入 `intermediary` 头。
 - 将 `build/libs/examplemod-1.0.0.jar` 放入游戏的 `mods/`。源码包和 `build/devlibs/` 中的开发包不用于游戏运行。
 
 ## 改成自己的 Mod

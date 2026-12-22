@@ -17,47 +17,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          path: fish-example-mod
           persist-credentials: false
-
-      # Build the same toolchain as the local sibling checkouts until Maven publication.
-      - uses: actions/checkout@v4
-        with:
-          repository: FishMITE/fish-loom
-          ref: 30f0375e3c07001c40f2d2abc1b264ababfef741
-          path: fish-loom
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: FishMITE/FishLoader
-          ref: 229fb4f54c3b30bb9b1aefda0e3fec63bd2b70dd
-          path: FishModLoader
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: FishMITE/mite-mappings
-          ref: 842c9bdd62056d64c71a1fa20699d74c46793ca4
-          path: mite-mappings
-          persist-credentials: false
-
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: |
-            21
-            25
+          java-version: '25'
 
-      - name: Prepare FishLoader and R196 inputs
-        working-directory: FishModLoader
-        run: sh gradlew -Dmaven.repo.local="$PWD/build/test-maven" publishToMavenLocal
-      - name: Prepare intermediary and Yarn
-        working-directory: mite-mappings
-        run: JAVA_HOME="$JAVA_HOME_21_X64" ./gradlew build publishAllPublicationsToTestRepository
       - name: Build example and verify both runtime classpaths
-        working-directory: fish-example-mod
-        run: ./gradlew build verifyExampleRuntime
+        run: |
+          ./gradlew build verifyExampleRuntime prepareFishServerRuntime prepareFishClientRuntime
+          sha256sum build/libs/*.jar build/reports/fish-loom/prepareFish*Runtime.sha256 > "$RUNNER_TEMP/example.sha256"
+      - name: Rebuild offline and compare artifacts and runtime dependencies
+        run: |
+          ./gradlew --offline --no-build-cache clean build verifyExampleRuntime prepareFishServerRuntime prepareFishClientRuntime
+          sha256sum -c "$RUNNER_TEMP/example.sha256"
       - uses: actions/upload-artifact@v4
         with:
           name: example-jars
-          path: fish-example-mod/build/libs/*.jar
+          path: build/libs/*.jar
           if-no-files-found: error

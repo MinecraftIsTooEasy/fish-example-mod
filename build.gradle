@@ -1,5 +1,5 @@
 plugins {
-    id 'fish-loom'
+    id 'fish-loom' version "${loom_version}"
     id 'maven-publish'
 }
 
@@ -7,33 +7,10 @@ version = project.mod_version
 group = project.maven_group
 base.archivesName = project.archives_base_name
 
-// The public 4.0.0 artifact predates named development and the LWJGL 3 bridge.
-repositories {
-    exclusiveContent {
-        forRepository {
-            maven { url = uri(providers.gradleProperty('fishLoaderRepo').getOrElse('../FishModLoader/build/test-maven')) }
-        }
-        filter { includeModule 'org.moddedmite', 'FishLoader' }
-    }
-    exclusiveContent {
-        forRepository {
-            maven { url = uri(providers.gradleProperty('fishMappingsRepo').getOrElse('../mite-mappings/build/test-maven')) }
-        }
-        filter {
-            includeModule 'org.moddedmite', 'intermediary'
-            includeModule 'org.moddedmite', 'yarn'
-        }
-    }
-}
-
 dependencies {
     minecraft "org.moddedmite:minecraft:${project.minecraft_version}"
     mappings "org.moddedmite:yarn:${project.yarn_mappings}:v2"
     fishLoader "org.moddedmite:FishLoader:${project.loader_version}"
-}
-
-fishLoom {
-    legacyAccessWidenerHeader = false
 }
 
 processResources {
