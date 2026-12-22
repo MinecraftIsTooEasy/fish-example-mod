@@ -10,11 +10,12 @@ base.archivesName = project.archives_base_name
 dependencies {
     minecraft "org.moddedmite:minecraft:${project.minecraft_version}"
     mappings "org.moddedmite:yarn:${project.yarn_mappings}:v2"
-    fishLoader "org.moddedmite:FishLoader:${project.loader_version}"
+    fishloader "org.moddedmite:fishloader:${project.loader_version}"
 }
 
 processResources {
-    def metadata = [version: project.version, id: project.mod_id, name: project.mod_name]
+    def metadata = [version: project.version, id: project.mod_id, name: project.mod_name,
+                    mite: fishLoom.gameVersion.get().release().toString()]
     inputs.properties(metadata)
     filteringCharset = 'UTF-8'
     filesMatching('fish.mod.json') {

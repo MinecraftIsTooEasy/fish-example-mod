@@ -18,7 +18,7 @@
   "depends": {
     "fishloader": ">=4.0.1",
     "minecraft": "1.6.4-mite",
-    "mite": "196",
+    "mite": "${mite}",
     "java": ">=25"
   }
 }

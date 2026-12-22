@@ -1,6 +1,6 @@
 # Fish Example Mod
 
-面向 **MITE-196 / FishLoader 4.0.1** 的 Java 25 示例。使用 Fish Loom 1.0.0、Gradle 9.9.0 和 Yarn `MITE-196+build.1`。客户端使用 LWJGL 3 和 SDL3，独立服务端无须图形库。
+面向 **MITE 195、196 / FishLoader 4.0.1** 的 Java 25 示例。使用 Fish Loom 1.0.1、Gradle 9.9.0 和 Yarn `196+build.1`。客户端使用 LWJGL 3 和 SDL3，独立服务端无须图形库。
 
 ## 准备开发环境
 
@@ -10,11 +10,19 @@
 ./gradlew build verifyExampleRuntime
 ```
 
-模板默认从 ModdedMITE 公共 Maven 获取工具链。首次构建需要联网。**工具链发布前，请先按下面的说明指定本地仓库。** 如果使用随附 `fish-maven/` 的预览包，仓库路径已经配置好，可以直接运行上面的命令。
+此版本使用小写坐标 `org.moddedmite:fishloader:4.0.1`。当前公共 Maven 上的旧版坐标为 `org.moddedmite:FishLoader:4.0.1`，两者的主包和兼容包须配套使用。首次构建需要联网。**工具链发布前，请先按下面的说明指定本地仓库。** 如果使用随附 `fish-maven/` 的预览包，仓库路径已经配置好，可以直接运行上面的命令。
 
 构建成功后，正式 Mod 位于 `build/libs/examplemod-1.0.0.jar`。`verifyExampleRuntime` 会将实际运行库与 Loader 的 `runtime.json` 核对。原始模板的服务端应有 12 个运行库，客户端应有 21 个。
 
 [gradle.properties](gradle.properties) 统一指定插件、游戏、Yarn 和 Loader 版本。[settings.gradle](settings.gradle) 只解析插件及其依赖。Fish Loom 按游戏版本获取 intermediary 和安装包，自动选择同版本的 Loader 兼容包及当前平台的 LWJGL 3 原生库。
+
+### 选择映射
+
+默认版本为 `196`。切换到 195 时，将 `gradle.properties` 中的 `minecraft_version` 和 `yarn_mappings` 分别设为 `195` 和 `195+build.1`。Gradle 自动写入 Mod 的 MITE 依赖。195 的客户端和服务端分别使用 `run-195/`、`run-server-195/`。使用本地工具链时，将下方的映射仓库路径换为 `../mite-mappings/build/195/distributions`。
+
+示例源码使用 Yarn `196+build.1`。编写 MCP 模组时，将映射依赖改为 `mappings "org.moddedmite:intermediary:196:v2"`，并将源码、Mixin 和访问规则改用 MCP 名称。切换映射不会自动改写源码。
+
+旧项目可继续使用 `MITE-196` 和 `MITE-196+build.1`。请配套选择游戏和映射版本。
 
 ### 使用本地工具链
 
@@ -23,7 +31,7 @@
 ```sh
 ./gradlew build verifyExampleRuntime \
   -PfishLoomRepo=../fish-loom/build/fish-publication \
-  -PfishLoaderRepo=../FishModLoader/build/test-maven \
+  -PfishLoaderRepo=../FishModLoader/build/test-maven-lowercase \
   -PfishMappingsRepo=../mite-mappings/build/distributions
 ```
 
@@ -32,7 +40,7 @@
 | 属性 | 仓库需要提供的产物 |
 | --- | --- |
 | `fishLoomRepo` | `fish-loom` 插件标记和 `org.moddedmite:fish-loom` 实现 |
-| `fishLoaderRepo` | `FishLoader` 主包、POM 和同版本的 `lwjgl3` 兼容包 |
+| `fishLoaderRepo` | `fishloader` 主包、POM 和同版本的 `lwjgl3` 兼容包 |
 | `fishMappingsRepo` | 对应 MITE 版本的 `intermediary` 和 `yarn` 两个 v2 产物及 POM |
 
 <details>
@@ -42,7 +50,7 @@
 
 ```sh
 (cd ../fish-loom && ./gradlew stageFishPublication)
-(cd ../FishModLoader && sh gradlew -Dmaven.repo.local="$PWD/build/test-maven" publishToMavenLocal)
+(cd ../FishModLoader && sh gradlew -Dmaven.repo.local="$PWD/build/test-maven-lowercase" publishToMavenLocal)
 (cd ../mite-mappings && JAVA_HOME="$JAVA21_HOME" ./gradlew build stageMappingsPublication)
 ```
 
@@ -80,7 +88,7 @@
 
 ## 看懂示例
 
-- [fish.mod.json](src/main/resources/fish.mod.json) 声明三个入口。公共入口先运行，客户端和独立服务端分别执行自己的入口。Gradle 用 `MITE-196` 选择游戏，Loader 依赖检查使用 `minecraft` 的 `1.6.4-mite` 和 `mite` 的 `196`。
+- [fish.mod.json](src/main/resources/fish.mod.json) 声明三个入口。公共入口先运行，客户端和独立服务端分别执行自己的入口。Loader 依赖检查使用 `minecraft` 的 `1.6.4-mite` 和 `mite` 的实际版本号。
 - [客户端 Mixin](src/main/java/com/example/mixin/client/MinecraftClientMixin.java) 在游戏初始化完成后调用 [客户端示例](src/main/java/com/example/ExampleModClient.java)。它通过 [Access Widener](src/main/resources/examplemod.accesswidener) 读取默认资源包数量，按游戏语言输出中文或英文日志。
 - [公共 Mixin](src/main/java/com/example/mixin/MinecraftServerMixin.java) 在单人世界和独立服务端完成世界准备后输出 `World is ready!`。
 - 用 Yarn 名称编写代码和访问规则。Loom 自动读取 `fish.mod.json`，静态转换 Mixin 和 AW。正式 JAR 使用 `intermediary` 命名空间，对应 FishLoader 的 MCP 名称。Fish Loom 从 4.0.1 的运行时描述读取 AW 能力，自动写入 `intermediary` 头。

@@ -33,6 +33,8 @@ bin/
 /fish-maven/
 run/
 run-server/
+run-195/
+run-server-195/
 
 # java
 
