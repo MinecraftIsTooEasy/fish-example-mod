@@ -9,7 +9,7 @@ base.archivesName = project.archives_base_name
 
 dependencies {
     minecraft "org.moddedmite:minecraft:${project.minecraft_version}"
-    mappings "org.moddedmite:yarn:${project.yarn_mappings}:v2"
+    mappings "org.moddedmite:mcp:${project.mcp_mappings}:v2"
     fishloader "org.moddedmite:fishloader:${project.loader_version}"
 }
 
@@ -42,17 +42,4 @@ publishing {
             from components.java
         }
     }
-    repositories {
-        maven {
-            name = 'ModdedMITE'
-            url = uri('https://maven.limingzxc.top/repository/maven-releases/')
-            credentials {
-                username = providers.gradleProperty('nexusUsername').orNull
-                password = providers.gradleProperty('nexusPassword').orNull
-            }
-        }
-    }
 }
-
-// Optional classpath check for the unmodified example.
-apply from: 'gradle/verify-runtime.gradle'

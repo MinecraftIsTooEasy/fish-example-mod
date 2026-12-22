@@ -1,25 +1,10 @@
 pluginManagement {
-    def source = providers.gradleProperty('fishLoomDir')
-    def repository = providers.gradleProperty('fishLoomRepo')
-    if (source.isPresent() && repository.isPresent()) {
-        throw new GradleException('Choose either fishLoomDir for source development or fishLoomRepo for a Maven publication.')
-    }
-    if (source.isPresent()) {
-        includeBuild(source.get())
-    }
     repositories {
-        if (!source.isPresent()) {
-            exclusiveContent {
-                forRepository {
-                    maven {
-                        name = 'ModdedMITE'
-                        url = uri(repository.getOrElse('https://maven.limingzxc.top/repository/maven-public/'))
-                    }
-                }
-                filter {
-                    includeModule 'fish-loom', 'fish-loom.gradle.plugin'
-                    includeModule 'org.moddedmite', 'fish-loom'
-                }
+        maven {
+            url = 'https://maven.limingzxc.top/repository/maven-public/'
+            content {
+                includeModule 'fish-loom', 'fish-loom.gradle.plugin'
+                includeModule 'org.moddedmite', 'fish-loom'
             }
         }
         maven { url = 'https://maven.fabricmc.net/' }

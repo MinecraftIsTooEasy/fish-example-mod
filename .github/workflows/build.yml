@@ -23,13 +23,13 @@ jobs:
           distribution: temurin
           java-version: '25'
 
-      - name: Build example and verify both runtime classpaths
+      - name: Build example and prepare both runtime classpaths
         run: |
-          ./gradlew build verifyExampleRuntime prepareFishServerRuntime prepareFishClientRuntime
+          ./gradlew build prepareFishServerRuntime prepareFishClientRuntime
           sha256sum build/libs/*.jar build/reports/fish-loom/prepareFish*Runtime.sha256 > "$RUNNER_TEMP/example.sha256"
       - name: Rebuild offline and compare artifacts and runtime dependencies
         run: |
-          ./gradlew --offline --no-build-cache clean build verifyExampleRuntime prepareFishServerRuntime prepareFishClientRuntime
+          ./gradlew --offline --no-build-cache clean build prepareFishServerRuntime prepareFishClientRuntime
           sha256sum -c "$RUNNER_TEMP/example.sha256"
       - uses: actions/upload-artifact@v4
         with:

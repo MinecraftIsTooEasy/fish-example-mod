@@ -1,3 +1,3 @@
 accessWidener v2 named
 
-accessible field net/minecraft/client/MinecraftClient resourcePacks Ljava/util/List;
+accessible field net/minecraft/client/Minecraft defaultResourcePacks Ljava/util/List;

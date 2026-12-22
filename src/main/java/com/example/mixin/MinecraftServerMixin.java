@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 // Runs for both single-player worlds and dedicated servers.
 @Mixin(MinecraftServer.class)
 abstract class MinecraftServerMixin {
-    @Inject(method = "prepareWorlds", at = @At("RETURN"))
+    @Inject(method = "initialWorldChunkLoad", at = @At("RETURN"))
     private void examplemod$onWorldReady(CallbackInfo ci) {
         ExampleMod.LOGGER.info("World is ready!");
     }
